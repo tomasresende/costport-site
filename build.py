@@ -420,13 +420,24 @@ def guia_page(g):
            "datePublished": g["data"], "dateModified": g.get("atualizado", g["data"]), "inLanguage": "pt-PT",
            "author": {"@type": "Organization", "name": "CostPort"}, "publisher": {"@type": "Organization", "name": "CostPort"},
            "mainEntityOfPage": f"https://costport.pt/guia-{g['slug']}"}
-    ldtag = '<script type="application/ld+json">' + json.dumps(art, ensure_ascii=False) + "</script>"
+    import re as _re
+    faqs = _re.findall(r'<details class="g-faq"><summary>(.*?)</summary>(.*?)</details>', g["corpo"], _re.S)
+    blocos = [art, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "CostPort", "item": "https://costport.pt/"},
+        {"@type": "ListItem", "position": 2, "name": "Guias", "item": "https://costport.pt/guias"},
+        {"@type": "ListItem", "position": 3, "name": g["titulo"], "item": f"https://costport.pt/guia-{g['slug']}"}]}]
+    if faqs:
+        limpa = lambda t: _re.sub(r"<[^>]+>", "", t).strip()
+        blocos.append({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": limpa(q), "acceptedAnswer": {"@type": "Answer", "text": limpa(a)}} for q, a in faqs]})
+    ldtag = "".join('<script type="application/ld+json">' + json.dumps(b, ensure_ascii=False) + "</script>" for b in blocos)
     body = f"""<main><article class="guia wrap">
 <p class="g-crumb"><a href="guias.html">Guias</a></p>
 <h1>{g['titulo']}</h1>
-<p class="g-meta">CostPort · {data_pt(g['data'])}</p>
+<p class="g-meta">CostPort · {data_pt(g['data'])}{(" · atualizado a " + data_pt(g["atualizado"])) if g.get("atualizado") else ""}</p>
 {g['corpo']}
 {link}
+{g.get("_rel","")}
 <div class="g-cta"><h2>Quer que vejamos o caso da sua empresa?</h2><p>Uma reunião online de 20 minutos. Sem custo para a empresa.</p><a class="btn" href="index.html#contacto">Marcar reunião</a></div>
 </article></main>
 """
@@ -460,6 +471,11 @@ if __name__ == "__main__":
         service_page(s)
     gs = ler_guias()
     for g in gs:
+        outros = [o for o in gs if o is not g]
+        outros.sort(key=lambda o: (o.get("servico") != g.get("servico"), o["data"]), reverse=False)
+        rel = outros[:3]
+        if rel:
+            g["_rel"] = '<div class="g-rel"><h2>Guias relacionados</h2><ul>' + "".join(f'<li><a href="guia-{o["slug"]}.html">{o["titulo"]}</a></li>' for o in rel) + "</ul></div>"
         guia_page(g)
     guias_index(gs)
     sitemap()
