@@ -162,7 +162,7 @@ def nav(cur=None):
 FOOT = """<footer><div class="wrap">
 <div><b>CostPort</b>Energia, seguros, telecomunicações e outros custos fixos de empresas, tratados num só sítio. Sede em Lisboa, empresas de todo o país.<br><br>© 2026 CostPort</div>
 <div><b>Serviços</b>{links}</div>
-<div><b>Empresa</b><a href="index.html#pagamento">Como somos pagos</a><a href="index.html#perguntas">Perguntas</a><a href="index.html#contacto">Contacto</a><a href="privacidade.html">Política de privacidade</a></div>
+<div><b>Empresa</b><a href="index.html#pagamento">Como somos pagos</a><a href="index.html#perguntas">Perguntas</a><a href="index.html#contacto">Contacto</a><a href="guias.html">Guias</a><a href="privacidade.html">Política de privacidade</a></div>
 </div></footer>
 """
 def foot(): return FOOT.format(links="".join(f'<a href="{s["slug"]}.html">{s["curto"]}</a>' for s in S))
@@ -387,8 +387,80 @@ form.addEventListener('submit',e=>{if(live)return;e.preventDefault();ok.style.di
     page = HEAD.format(title=title, desc=desc, canon="", ld=ld(faqld), nav=nav(), cta="#contacto") + body + foot() + js + "</body>\n</html>\n"
     open("index.html", "w").write(page)
 
+GUIA_DIR = "guias_src"
+MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"]
+
+def data_pt(d):
+    a, m, dia = d.split("-")
+    return f"{int(dia)} de {MESES[int(m)-1]} de {a}"
+
+def ler_guias():
+    import os, re
+    out = []
+    if not os.path.isdir(GUIA_DIR):
+        return out
+    for f in sorted(os.listdir(GUIA_DIR)):
+        if not f.endswith(".html"):
+            continue
+        txt = open(os.path.join(GUIA_DIR, f), encoding="utf-8").read()
+        m = re.match(r"\s*<!--meta\s*(\{.*?\})\s*-->\s*", txt, re.S)
+        if not m:
+            continue
+        meta = json.loads(m.group(1))
+        meta["slug"] = f[:-5]
+        meta["corpo"] = txt[m.end():]
+        out.append(meta)
+    out.sort(key=lambda g: g["data"], reverse=True)
+    return out
+
+def guia_page(g):
+    serv = {x["slug"]: x for x in S}.get(g.get("servico"))
+    link = f'<p class="g-serv">Serviço relacionado: <a href="{serv["slug"]}.html">{serv["nome"]}</a></p>' if serv else ""
+    art = {"@context": "https://schema.org", "@type": "Article", "headline": g["titulo"], "description": g["desc"],
+           "datePublished": g["data"], "dateModified": g.get("atualizado", g["data"]), "inLanguage": "pt-PT",
+           "author": {"@type": "Organization", "name": "CostPort"}, "publisher": {"@type": "Organization", "name": "CostPort"},
+           "mainEntityOfPage": f"https://costport.pt/guia-{g['slug']}"}
+    ldtag = '<script type="application/ld+json">' + json.dumps(art, ensure_ascii=False) + "</script>"
+    body = f"""<main><article class="guia wrap">
+<p class="g-crumb"><a href="guias.html">Guias</a></p>
+<h1>{g['titulo']}</h1>
+<p class="g-meta">CostPort · {data_pt(g['data'])}</p>
+{g['corpo']}
+{link}
+<div class="g-cta"><h2>Quer que vejamos o caso da sua empresa?</h2><p>Uma reunião online de 20 minutos. Sem custo para a empresa.</p><a class="btn" href="index.html#contacto">Marcar reunião</a></div>
+</article></main>
+"""
+    page = HEAD.format(title=g["titulo"] + " · CostPort", desc=g["desc"], canon="guia-" + g["slug"], ld=ldtag, nav=nav(), cta="index.html#contacto") + body + foot() + "</body>\n</html>\n"
+    open(f"guia-{g['slug']}.html", "w").write(page)
+
+def guias_index(gs):
+    itens = "".join(f'<li><a href="guia-{g["slug"]}.html"><b>{g["titulo"]}</b><span>{g["desc"]}</span><small>{data_pt(g["data"])}</small></a></li>' for g in gs) or "<li><span>Os primeiros guias saem em janeiro de 2027.</span></li>"
+    body = f"""<main><section class="guia wrap">
+<h1>Guias</h1>
+<p class="g-lead">Prazos, renovações e contas para quem trata dos custos fixos de uma empresa.</p>
+<ul class="g-list">{itens}</ul>
+</section></main>
+"""
+    page = HEAD.format(title="Guias · CostPort", desc="Guias práticos sobre seguros, energia, telecomunicações e outros custos fixos de empresas em Portugal.", canon="guias", ld="", nav=nav(), cta="index.html#contacto") + body + foot() + "</body>\n</html>\n"
+    open("guias.html", "w").write(page)
+
+def sitemap():
+    import os, datetime
+    hoje = datetime.date.today().isoformat()
+    pages = sorted(f for f in os.listdir(".") if f.endswith(".html"))
+    urls = []
+    for p in pages:
+        loc = "https://costport.pt/" + ("" if p == "index.html" else p[:-5])
+        urls.append(f"  <url><loc>{loc}</loc><lastmod>{hoje}</lastmod></url>")
+    open("sitemap.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "\n".join(urls) + "\n</urlset>\n")
+
 if __name__ == "__main__":
     home()
     for s in S:
         service_page(s)
-    print("ok", len(S) + 1, "páginas")
+    gs = ler_guias()
+    for g in gs:
+        guia_page(g)
+    guias_index(gs)
+    sitemap()
+    print("ok", len(S) + 1, "páginas +", len(gs), "guias")

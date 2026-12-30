@@ -172,3 +172,22 @@ footer .wrap{display:grid;grid-template-columns:2fr 1fr 1fr;gap:28px}
 footer a{color:var(--soft-d);display:block;margin-bottom:6px}
 footer b{color:#fff;display:block;margin-bottom:10px}
 @media(max-width:760px){footer .wrap{grid-template-columns:1fr}}
+.guia{max-width:760px;padding-top:56px;padding-bottom:72px}
+.guia h1{font-size:clamp(30px,4vw,42px);line-height:1.15;margin:8px 0 12px}
+.guia h2{font-size:24px;margin:36px 0 10px}
+.guia h3{font-size:19px;margin:24px 0 8px}
+.guia p,.guia li{font-size:17px;line-height:1.7}
+.guia table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}
+.guia th,.guia td{border-bottom:1px solid #e3e7ec;padding:10px 8px;text-align:left}
+.guia .g-meta,.guia .g-crumb,.guia .g-serv{font-size:14px;color:#5b6675}
+.guia .g-crumb a,.guia .g-serv a{color:#0B7A5C}
+.guia .g-fontes{font-size:14px;color:#5b6675;border-top:1px solid #e3e7ec;margin-top:36px;padding-top:12px}
+.guia .g-cta{background:#0E1A2B;color:#fff;border-radius:14px;padding:28px;margin-top:40px}
+.guia .g-cta h2{color:#fff;margin-top:0}
+.guia .g-lead{font-size:19px;color:#3d4653}
+.g-list{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
+.g-list a{display:block;border:1px solid #e3e7ec;border-radius:12px;padding:18px 20px;text-decoration:none;color:inherit}
+.g-list a:hover{border-color:#2BD4A4}
+.g-list b{display:block;font-size:18px;color:#0E1A2B}
+.g-list span{display:block;color:#3d4653;margin-top:4px}
+.g-list small{display:block;color:#5b6675;margin-top:6px}
